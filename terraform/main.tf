@@ -28,6 +28,32 @@ resource "kubernetes_secret_v1" "platform_secrets" {
   }
 }
 
+resource "kubernetes_secret_v1" "registry_pull_secret" {
+  count = var.registry_server != "" && var.registry_username != "" ? 1 : 0
+
+  metadata {
+    name      = "${var.release_name}-registry-pull"
+    namespace = kubernetes_namespace_v1.private_rag.metadata[0].name
+    labels = {
+      "app.kubernetes.io/part-of" = "private-rag-platform"
+    }
+  }
+
+  type = "kubernetes.io/dockerconfigjson"
+
+  data = {
+    ".dockerconfigjson" = jsonencode({
+      auths = {
+        (var.registry_server) = {
+          username = var.registry_username
+          password = var.registry_password
+          auth     = base64encode("${var.registry_username}:${var.registry_password}")
+        }
+      }
+    })
+  }
+}
+
 locals {
   helm_values_files = var.use_cpu_mode ? [
     file("${path.module}/../helm/private-rag/values.yaml"),
@@ -42,8 +68,9 @@ locals {
 
     app = {
       image = {
-        repository = var.app_image_repository
-        tag        = var.app_image_tag
+        repository     = var.app_image_repository
+        tag            = var.app_image_tag
+        pullSecretName = length(kubernetes_secret_v1.registry_pull_secret) > 0 ? kubernetes_secret_v1.registry_pull_secret[0].metadata[0].name : ""
       }
       authMode       = "proxy"
       usersGroup     = var.entra_users_group
@@ -90,5 +117,6 @@ resource "helm_release" "private_rag" {
 
   depends_on = [
     kubernetes_secret_v1.platform_secrets,
+    kubernetes_secret_v1.registry_pull_secret,
   ]
 }

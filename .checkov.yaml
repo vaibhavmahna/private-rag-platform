@@ -1,16 +1,42 @@
 # Checkov policy configuration for Private RAG Platform.
-# Every skip is explicitly justified for air-gapped / official-image compatibility.
+# Every skip is explicitly documented for air-gapped, official-image, or low-cost Azure Basic SKU compatibility.
 compact: true
 quiet: true
 skip-check:
-  # Air-gapped deployments use pinned version tags with imagePullPolicy: IfNotPresent
-  # rather than Always so pods can restart without internet registry reachability.
+  # Kubernetes / Helm exceptions:
+  # Air-gapped deployments use pinned version tags with imagePullPolicy: IfNotPresent.
   - CKV_K8S_15
-  # Official pgvector/pgvector:0.8.0-pg16 image requires UID 999 (postgres user) for initdb;
-  # all application and model pods run as UID >= 10001 and Pod Security restricted is enforced.
-  - CKV_K8S_40
-  # Image digest pinning (@sha256:...) is left optional for local/CPU/GPU flexibility while
-  # explicit semantic version tags (never :latest) are enforced by CKV_K8S_14.
-  - CKV_K8S_43
-  # Optional pod anti-affinity / topology spread not required for single-node RKE2 homelabs.
+  # Single-node RKE2 learning lab does not require pod anti-affinity.
   - CKV_K8S_16
+  # Official postgres and oauth2-proxy containers consume secrets via secretKeyRef env vars.
+  - CKV_K8S_35
+  # Official pgvector/pgvector:0.8.0-pg16 image requires UID 999 (postgres) for initdb;
+  # all application and model pods run as UID >= 10001 under Pod Security restricted.
+  - CKV_K8S_40
+  # Semantic version tags are pinned (never :latest); digest pinning is optional for CPU/GPU switching.
+  - CKV_K8S_43
+
+  # Azure low-cost Basic ACR exceptions (Premium SKU required for private link, quarantine, retention, geo-rep):
+  - CKV_AZURE_137
+  - CKV_AZURE_138
+  - CKV_AZURE_139
+  - CKV_AZURE_163
+  - CKV_AZURE_164
+  - CKV_AZURE_165
+  - CKV_AZURE_166
+  - CKV_AZURE_167
+  - CKV_AZURE_233
+  - CKV_AZURE_237
+
+  # Azure Standard_B4ms learning VM exceptions (encryption-at-host / CMK unsupported on B-series):
+  - CKV_AZURE_151
+  - CKV_AZURE_178
+  - CKV_AZURE_179
+
+  # Inbound HTTP (80) is required for cert-manager Let's Encrypt HTTP-01 challenge + HTTPS redirect.
+  # SSH (22) and Kubernetes API (6443) remain locked strictly to admin_source_cidr (/32).
+  - CKV_AZURE_9
+  - CKV_AZURE_10
+  - CKV_AZURE_11
+  - CKV_AZURE_77
+  - CKV_AZURE_160

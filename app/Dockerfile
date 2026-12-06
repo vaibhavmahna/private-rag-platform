@@ -20,8 +20,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:$PATH" \
     HOME="/tmp"
 
-# Create dedicated high-UID non-root user (PSS restricted & CKV_K8S_40 compliant)
-RUN groupadd --gid 10001 appgroup \
+# Apply OS security patches and create high-UID non-root user (PSS restricted & CKV_K8S_40)
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 appgroup \
     && useradd --uid 10001 --gid 10001 --shell /usr/sbin/nologin --no-create-home appuser
 
 WORKDIR /app

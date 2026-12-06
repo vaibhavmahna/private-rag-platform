@@ -109,6 +109,11 @@ resource "azurerm_network_interface" "rke2" {
   }
 }
 
+resource "azurerm_subnet_network_security_group_association" "rke2" {
+  subnet_id                 = azurerm_subnet.rke2.id
+  network_security_group_id = azurerm_network_security_group.rke2.id
+}
+
 resource "azurerm_network_interface_security_group_association" "rke2" {
   network_interface_id      = azurerm_network_interface.rke2.id
   network_security_group_id = azurerm_network_security_group.rke2.id
@@ -134,6 +139,7 @@ resource "azurerm_linux_virtual_machine" "rke2" {
   max_bid_price                   = var.use_spot_vm ? -1 : null
   admin_username                  = var.admin_username
   disable_password_authentication = true
+  allow_extension_operations      = false
   network_interface_ids           = [azurerm_network_interface.rke2.id]
 
   admin_ssh_key {

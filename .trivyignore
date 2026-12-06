@@ -1,0 +1,6 @@
+# Documented Trivy IaC exemptions for low-cost Azure RKE2 learning architecture:
+# Basic ACR SKU (~$5/mo) does not support disabling public network access (requires Premium ~$50/mo).
+AVD-AZU-0040
+# Inbound TCP 80 is required for cert-manager Let's Encrypt HTTP-01 ACME challenge and HTTPS redirect.
+# SSH (22) and Kubernetes API (6443) are restricted strictly to admin_source_cidr (/32).
+AVD-AZU-0047

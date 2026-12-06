@@ -108,3 +108,24 @@ variable "oauth2_cookie_secret" {
   type        = string
   sensitive   = true
 }
+
+# --- Optional: Private Container Registry (e.g., Azure Container Registry pull-only SP) ---
+
+variable "registry_server" {
+  description = "Optional private registry hostname (e.g., acrprivateragxxxxxx.azurecr.io)."
+  type        = string
+  default     = ""
+}
+
+variable "registry_username" {
+  description = "Optional private registry pull username."
+  type        = string
+  default     = ""
+}
+
+variable "registry_password" {
+  description = "Optional private registry pull password/token (export TF_VAR_registry_password)."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
