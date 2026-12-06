@@ -12,19 +12,19 @@ data:
   RAG_LLM_MODEL: {{ .Values.models.vllm.llmModel | quote }}
   RAG_EMBED_BASE_URL: {{ printf "http://%s-embed:%d" (include "private-rag.fullname" .) (int .Values.models.vllm.embedPort) | quote }}
   RAG_EMBED_MODEL: {{ .Values.models.vllm.embedModel | quote }}
-  RAG_EMBED_DIMENSIONS: {{ .Values.models.vllm.embedDimensions | quote }}
+  RAG_EMBED_DIMENSIONS: {{ .Values.models.vllm.embedDimensions | int64 | quote }}
   {{- else }}
   RAG_LLM_BASE_URL: {{ printf "http://%s-ollama:%d" (include "private-rag.fullname" .) (int .Values.models.ollama.port) | quote }}
   RAG_LLM_MODEL: {{ .Values.models.ollama.llmModel | quote }}
   RAG_EMBED_BASE_URL: {{ printf "http://%s-ollama:%d" (include "private-rag.fullname" .) (int .Values.models.ollama.port) | quote }}
   RAG_EMBED_MODEL: {{ .Values.models.ollama.embedModel | quote }}
-  RAG_EMBED_DIMENSIONS: {{ .Values.models.ollama.embedDimensions | quote }}
+  RAG_EMBED_DIMENSIONS: {{ .Values.models.ollama.embedDimensions | int64 | quote }}
   {{- end }}
   RAG_AUTH_MODE: {{ .Values.app.authMode | quote }}
   RAG_UPLOADERS_GROUP: {{ .Values.app.uploadersGroup | quote }}
   RAG_USERS_GROUP: {{ .Values.app.usersGroup | quote }}
-  RAG_MAX_UPLOAD_BYTES: {{ .Values.app.maxUploadBytes | quote }}
-  RAG_MAX_PDF_PAGES: {{ .Values.app.maxPdfPages | quote }}
+  RAG_MAX_UPLOAD_BYTES: {{ .Values.app.maxUploadBytes | int64 | quote }}
+  RAG_MAX_PDF_PAGES: {{ .Values.app.maxPdfPages | int64 | quote }}
   RAG_ENABLE_PII_REDACTION: "true"
   RAG_ENABLE_INJECTION_SCREENING: "true"
   RAG_BLOCK_INJECTED_DOCUMENTS: "true"
