@@ -134,6 +134,7 @@ class UserProfileResponse(BaseModel):
     groups: list[str]
     can_upload: bool
     is_admin: bool
+    is_user: bool
     auth_mode: str
     model_backend: str
     llm_model: str
@@ -218,6 +219,7 @@ def create_app(
             groups=list(user.groups),
             can_upload=user.can_upload,
             is_admin=user.can_upload,
+            is_user=user.is_user,
             auth_mode=user.auth_mode,
             model_backend=app_settings.model_backend,
             llm_model=app_settings.llm_model,

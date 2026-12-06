@@ -7,27 +7,17 @@
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <!-- Top Classification, Layer Switcher & Telemetry Bar -->
+  <!-- Top Enterprise Utility Bar -->
   <div class="classification-bar">
     <div class="class-left">
-      <span class="class-tag">INTERNAL USE ONLY</span>
-      <span class="class-sep">&bull;</span>
-      <span class="class-hide-sm">Zero-Egress Private AI</span>
-      <span class="class-sep class-hide-sm">&bull;</span>
-      <span id="class-auth-label">Entra ID RBAC</span>
-    </div>
-
-    <!-- Admin vs End-User Layer Switcher (shown ONLY to Admins/Uploaders) -->
-    <div id="layer-switcher" class="layer-switcher hidden" role="tablist" aria-label="Application layer">
-      <button id="layer-btn-user" type="button" class="layer-tab active" data-layer="user" role="tab">End-User Portal</button>
-      <button id="layer-btn-admin" type="button" class="layer-tab" data-layer="admin" role="tab">Admin Console</button>
+      <span class="class-tag">INTERNAL</span>
+      <span id="class-workspace-label" class="class-workspace">Private RAG</span>
     </div>
 
     <div class="class-right">
-      <span class="sys-stat class-hide-md" id="top-model-label">Models: connecting...</span>
-      <span class="sys-health" id="health-pill">
+      <span class="sys-health" id="health-pill" title="System status">
         <span class="dot dot-warn" id="health-dot"></span>
-        <span id="health-text">Checking...</span>
+        <span id="health-text">Connecting</span>
       </span>
       <button id="theme-toggle-btn" type="button" class="mini-icon-btn" title="Switch theme" aria-label="Switch theme">
         <svg id="theme-icon-sun" class="hidden" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -59,30 +49,35 @@
 
       <!-- ===== END-USER NAVIGATION ===== -->
       <div id="user-nav-panel" class="sidebar-scroll-body">
+        <button id="sidebar-new-chat-btn" type="button" class="btn btn-primary btn-full sidebar-cta">
+          + New Chat
+        </button>
+
         <div class="nav-group">
-          <div class="section-head"><span>Org-Wide Ask Spaces</span></div>
+          <div class="section-head"><span>Spaces</span></div>
           <div id="org-spaces-list" class="space-nav-list"></div>
         </div>
 
-        <div class="nav-group">
-          <div class="section-head"><span>My Department / Team</span></div>
+        <div id="dept-spaces-group" class="nav-group hidden">
+          <div class="section-head"><span>Department</span></div>
           <div id="dept-spaces-list" class="space-nav-list"></div>
         </div>
 
         <div class="nav-group">
+          <div class="section-head"><span>Library</span></div>
           <button id="user-docs-nav-btn" type="button" class="nav-item">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
               <polyline points="14 2 14 8 20 8"/>
             </svg>
-            <span>My Authorized Docs</span>
+            <span>Documents</span>
             <span class="nav-badge" id="user-doc-count">0</span>
           </button>
         </div>
 
         <div class="threads-section">
           <div class="section-head">
-            <span>My Conversations</span>
+            <span>Recent</span>
             <button id="new-thread-btn" type="button" class="text-action" title="New conversation (Ctrl/Cmd+K)">+ New</button>
           </div>
           <ul id="thread-list" class="thread-list"></ul>
@@ -91,10 +86,9 @@
 
       <!-- ===== ADMIN CONSOLE NAVIGATION ===== -->
       <div id="admin-nav-panel" class="sidebar-scroll-body hidden">
-        <div class="admin-banner">
-          <strong>Admin Layer</strong>
-          <span>Manage org allocations, ingest policies, and inspect hashed audit trails.</span>
-        </div>
+        <button id="open-upload-modal-admin" type="button" class="btn btn-primary btn-full sidebar-cta">
+          + Upload Document
+        </button>
 
         <nav class="primary-nav" aria-label="Admin Console navigation">
           <button type="button" class="admin-nav-item active" data-admin-view="allocations">
@@ -102,7 +96,7 @@
               <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
               <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
             </svg>
-            <span>Allocations &amp; Spaces</span>
+            <span>Spaces</span>
           </button>
 
           <button type="button" class="admin-nav-item" data-admin-view="registry">
@@ -110,7 +104,7 @@
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
               <polyline points="14 2 14 8 20 8"/>
             </svg>
-            <span>Org Document Registry</span>
+            <span>Documents</span>
             <span class="nav-badge" id="admin-doc-count">0</span>
           </button>
 
@@ -119,28 +113,16 @@
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
               <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
-            <span>Security &amp; Audit Log</span>
+            <span>Audit &amp; Security</span>
             <span class="nav-badge nav-badge-danger hidden" id="admin-block-count">0</span>
           </button>
         </nav>
-
-        <div class="admin-sidebar-actions">
-          <button id="open-upload-modal-admin" type="button" class="btn btn-primary btn-full">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="17 8 12 3 7 8"/>
-              <line x1="12" y1="3" x2="12" y2="15"/>
-            </svg>
-            <span>Upload to Space</span>
-          </button>
-          <button id="switch-to-user-btn" type="button" class="btn btn-ghost btn-full">
-            &larr; Preview End-User Portal
-          </button>
-        </div>
       </div>
 
-      <!-- Identity & Local Dev Role Simulator -->
+      <!-- Identity & Quiet Dual-Role Switch -->
       <div class="identity-footer">
+        <button id="dual-role-switch-btn" type="button" class="role-switch-link hidden"></button>
+
         <div class="id-row">
           <div class="avatar" id="user-avatar">--</div>
           <div class="id-meta">
@@ -149,19 +131,18 @@
           </div>
           <span class="mode-tag" id="auth-mode-badge">...</span>
         </div>
-        <div class="id-groups" id="user-groups"></div>
 
         <details id="local-switcher-box" class="dev-switcher hidden">
-          <summary>Local Dev Role Simulator</summary>
+          <summary>Dev Role Simulator</summary>
           <div class="dev-switcher-body">
             <div class="preset-grid-2">
-              <button type="button" class="preset-btn" data-groups="rag-users,rag-uploaders">Org Admin</button>
-              <button type="button" class="preset-btn" data-groups="rag-users">Staff Only</button>
-              <button type="button" class="preset-btn" data-groups="rag-users,sec-ops">SecOps Team</button>
-              <button type="button" class="preset-btn" data-groups="rag-users,engineering">Engineering</button>
+              <button type="button" class="preset-btn" data-groups="rag-uploaders">Admin Only</button>
+              <button type="button" class="preset-btn" data-groups="rag-users">User Only</button>
+              <button type="button" class="preset-btn" data-groups="rag-users,rag-uploaders">Dual Role</button>
+              <button type="button" class="preset-btn" data-groups="rag-users,sec-ops">SecOps User</button>
             </div>
             <div class="inline-row">
-              <input id="local-groups-input" type="text" placeholder="rag-users,rag-uploaders" aria-label="Custom local groups" />
+              <input id="local-groups-input" type="text" placeholder="rag-users" aria-label="Custom local groups" />
               <button id="apply-groups-btn" type="button" class="btn btn-secondary btn-sm">Set</button>
             </div>
           </div>
@@ -177,17 +158,17 @@
           <div class="chat-column">
             <header class="view-header">
               <div class="view-title-group">
-                <button id="assistant-back-btn" type="button" class="btn btn-ghost btn-sm hidden" title="Back to Space Launchpad">
+                <button id="assistant-back-btn" type="button" class="btn btn-ghost btn-sm hidden" title="Back">
                   &larr; Back
                 </button>
-                <span id="active-space-badge" class="space-badge space-badge-org">ORG-WIDE</span>
-                <h2 id="active-thread-title">All Authorized Spaces</h2>
-                <span class="scope-pill" id="chat-scope-pill">0 docs in scope</span>
+                <span id="active-space-badge" class="space-badge space-badge-org hidden">TEAM</span>
+                <h2 id="active-thread-title">All Spaces</h2>
+                <span class="scope-pill" id="chat-scope-pill">0 docs</span>
               </div>
               <div class="header-actions">
-                <button id="header-new-chat-btn" type="button" class="btn btn-ghost btn-sm">+ New Chat</button>
-                <button id="export-chat-btn" type="button" class="btn btn-ghost btn-sm">Export</button>
-                <button id="toggle-evidence-btn" type="button" class="btn btn-secondary btn-sm">
+                <button id="header-new-chat-btn" type="button" class="btn btn-ghost btn-sm hidden">+ New Chat</button>
+                <button id="export-chat-btn" type="button" class="btn btn-ghost btn-sm hidden">Export</button>
+                <button id="toggle-evidence-btn" type="button" class="btn btn-secondary btn-sm hidden">
                   <span>Sources</span>
                   <span class="pill-count" id="evidence-count-pill">0</span>
                 </button>
@@ -195,37 +176,30 @@
             </header>
 
             <div id="messages" class="messages-stream" aria-live="polite">
-              <!-- Dynamic Space Launchpad -->
+              <!-- Clean Space Launchpad -->
               <div id="welcome-launchpad" class="launchpad">
                 <div class="launchpad-hero">
                   <div class="hero-top-row">
-                    <span id="launchpad-kicker" class="hero-kicker">ORG-WIDE KNOWLEDGE SPACE</span>
-                    <span id="launchpad-doc-pill" class="scope-pill">0 documents indexed</span>
+                    <span id="launchpad-kicker" class="hero-kicker">KNOWLEDGE ASSISTANT</span>
+                    <span id="launchpad-doc-pill" class="scope-pill">0 documents</span>
                   </div>
-                  <h3 id="launchpad-heading">Ask across all authorized internal knowledge</h3>
+                  <h3 id="launchpad-heading">What can I help you find?</h3>
                   <p id="launchpad-desc">
-                    Select an Org-Wide space (HR, Payroll, IT &amp; Security) or one of your allocated Department spaces from the left sidebar to scope answers with verified citations.
+                    Answers are grounded strictly in your authorized internal documents with citations.
                   </p>
                 </div>
 
-                <!-- Dynamic Space-Specific Starter Prompts -->
+                <!-- 3 Space-Specific Starter Prompts -->
                 <div id="launchpad-prompts" class="launchpad-grid"></div>
-
-                <!-- Quick Space Directory Cards inside Launchpad -->
-                <div class="launchpad-section">
-                  <div class="launchpad-section-title">Your Allocated Ask Spaces</div>
-                  <div id="launchpad-space-cards" class="space-cards-grid"></div>
-                </div>
               </div>
             </div>
 
             <div class="composer-dock">
-              <div id="composer-suggestions" class="composer-suggestions"></div>
               <form id="chat-form" class="composer-box">
                 <textarea
                   id="question-input"
                   rows="1"
-                  placeholder="Ask a question in this space... (Enter to send, Shift+Enter for newline)"
+                  placeholder="Ask a question..."
                   required
                 ></textarea>
                 <button id="send-btn" type="submit" class="btn btn-primary send-btn">
@@ -236,37 +210,31 @@
                 </button>
               </form>
               <div class="composer-foot">
-                <span id="composer-scope-note">Searching all authorized spaces &bull; PII redaction &amp; injection shield active</span>
-                <span>Zero external network egress</span>
+                <span id="composer-scope-note">Grounded in your authorized documents &bull; Protected by PII redaction</span>
               </div>
             </div>
           </div>
 
-          <!-- Right-Side Source Evidence Drawer -->
-          <aside id="evidence-drawer" class="evidence-drawer">
+          <!-- Right-Side Source Evidence Drawer (collapsed until citations exist) -->
+          <aside id="evidence-drawer" class="evidence-drawer collapsed">
             <header class="drawer-header">
               <div>
-                <h3>Source Evidence</h3>
-                <p id="evidence-subtitle">Select an answer or citation pill to inspect</p>
+                <h3>Sources</h3>
+                <p id="evidence-subtitle">Verified excerpts</p>
               </div>
-              <button id="close-evidence-btn" type="button" class="mini-icon-btn" title="Close drawer" aria-label="Close source drawer">&times;</button>
+              <button id="close-evidence-btn" type="button" class="mini-icon-btn" title="Close" aria-label="Close source drawer">&times;</button>
             </header>
-            <div id="evidence-body" class="evidence-body">
-              <div class="evidence-empty">
-                <p>Ask a question in any allocated space to verify grounded document excerpts and relevance scores here.</p>
-              </div>
-            </div>
+            <div id="evidence-body" class="evidence-body"></div>
           </aside>
         </div>
       </section>
 
-      <!-- ==================== END-USER: MY AUTHORIZED DOCS (READ-ONLY) ==================== -->
+      <!-- ==================== END-USER: AUTHORIZED DOCUMENTS ==================== -->
       <section id="view-user-docs" class="view-pane">
         <header class="view-header">
           <div class="view-title-group">
-            <button id="user-docs-back-btn" type="button" class="btn btn-ghost btn-sm">&larr; Back to Ask</button>
-            <h2>My Authorized Documents</h2>
-            <span class="scope-pill">Read-only view scoped to your Entra ID groups</span>
+            <button id="user-docs-back-btn" type="button" class="btn btn-ghost btn-sm">&larr; Back</button>
+            <h2>Authorized Documents</h2>
           </div>
           <div class="header-actions">
             <button id="user-docs-refresh-btn" type="button" class="btn btn-ghost btn-sm">Refresh</button>
@@ -275,7 +243,7 @@
 
         <div class="view-scroll">
           <div class="table-toolbar">
-            <input id="user-docs-search" type="text" class="search-input" placeholder="Search your authorized policies by name or space..." />
+            <input id="user-docs-search" type="text" class="search-input" placeholder="Search documents..." />
           </div>
           <div class="table-card">
             <table class="data-table">
@@ -283,26 +251,24 @@
                 <tr>
                   <th>Document</th>
                   <th>Space</th>
-                  <th>Access Scope</th>
-                  <th>Index Size</th>
+                  <th>Access</th>
+                  <th>Size</th>
                   <th>Updated</th>
                 </tr>
               </thead>
               <tbody id="user-docs-tbody">
-                <tr><td colspan="5" class="table-empty">Loading your authorized documents...</td></tr>
+                <tr><td colspan="5" class="table-empty">Loading documents...</td></tr>
               </tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- ==================== ADMIN: ALLOCATIONS & SPACES ==================== -->
+      <!-- ==================== ADMIN: SPACES ==================== -->
       <section id="view-admin-allocations" class="view-pane">
         <header class="view-header">
           <div class="view-title-group">
-            <span class="space-badge space-badge-admin">ADMIN</span>
-            <h2>Org-Wide &amp; Department Allocations</h2>
-            <span class="scope-pill">Configure knowledge spaces &amp; Entra ID group access</span>
+            <h2>Spaces</h2>
           </div>
           <div class="header-actions">
             <button id="admin-alloc-refresh" type="button" class="btn btn-ghost btn-sm">Refresh</button>
@@ -314,52 +280,46 @@
         <div class="view-scroll">
           <div class="kpi-grid">
             <div class="kpi-card">
-              <span class="kpi-label">Total Org Documents</span>
+              <span class="kpi-label">Documents</span>
               <strong class="kpi-value" id="admin-kpi-docs">0</strong>
-              <span class="kpi-sub">Across all org &amp; department spaces</span>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">Department-Restricted</span>
+              <span class="kpi-label">Restricted</span>
               <strong class="kpi-value" id="admin-kpi-restricted">0</strong>
-              <span class="kpi-sub">Enforced via Entra ID groups</span>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">Vector Chunks</span>
+              <span class="kpi-label">Indexed Chunks</span>
               <strong class="kpi-value" id="admin-kpi-chunks">0</strong>
-              <span class="kpi-sub">Postgres 16 + pgvector HNSW</span>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">PII Items Scrubbed</span>
+              <span class="kpi-label">PII Redacted</span>
               <strong class="kpi-value kpi-ok" id="admin-kpi-pii">0</strong>
-              <span class="kpi-sub">Redacted before storage</span>
             </div>
           </div>
 
           <div class="alloc-section">
             <div class="alloc-section-head">
-              <h3>Org-Wide Spaces (All Authenticated Staff)</h3>
-              <span>Accessible to everyone in <code>rag-users</code> with zero department restrictions</span>
+              <h3>Org-Wide</h3>
+              <span>Accessible to all authenticated employees</span>
             </div>
             <div id="admin-org-spaces-grid" class="alloc-grid"></div>
           </div>
 
           <div class="alloc-section">
             <div class="alloc-section-head">
-              <h3>Department &amp; Team Spaces (Group-Allocated)</h3>
-              <span>Visible only to staff whose Entra ID groups match the space allocation</span>
+              <h3>Department</h3>
+              <span>Restricted by Entra ID security group</span>
             </div>
             <div id="admin-dept-spaces-grid" class="alloc-grid"></div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== ADMIN: ORG DOCUMENT REGISTRY ==================== -->
+      <!-- ==================== ADMIN: DOCUMENTS ==================== -->
       <section id="view-admin-registry" class="view-pane">
         <header class="view-header">
           <div class="view-title-group">
-            <span class="space-badge space-badge-admin">ADMIN</span>
-            <h2>Org Document Registry</h2>
-            <span class="scope-pill">Full catalog management across all spaces</span>
+            <h2>Documents</h2>
           </div>
           <div class="header-actions">
             <button id="kb-refresh-btn" type="button" class="btn btn-ghost btn-sm">Refresh</button>
@@ -369,7 +329,7 @@
 
         <div class="view-scroll">
           <div class="table-toolbar">
-            <input id="kb-search-input" type="text" class="search-input" placeholder="Search by filename, space, group, or SHA-256..." />
+            <input id="kb-search-input" type="text" class="search-input" placeholder="Search by filename, space, group, or digest..." />
             <div class="toolbar-right">
               <select id="kb-space-filter" class="select-control" aria-label="Filter by space">
                 <option value="all">All Spaces</option>
@@ -388,90 +348,80 @@
                 <tr>
                   <th>Document</th>
                   <th>Space</th>
-                  <th>Access Allocation</th>
-                  <th>Index Size</th>
+                  <th>Access</th>
+                  <th>Size</th>
                   <th>PII Redacted</th>
-                  <th>SHA-256 Digest</th>
+                  <th>SHA-256</th>
                   <th>Ingested</th>
                   <th class="col-actions">Actions</th>
                 </tr>
               </thead>
               <tbody id="kb-table-body">
-                <tr><td colspan="8" class="table-empty">Loading org document catalog...</td></tr>
+                <tr><td colspan="8" class="table-empty">Loading documents...</td></tr>
               </tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- ==================== ADMIN: SECURITY & AUDIT LOG ==================== -->
+      <!-- ==================== ADMIN: AUDIT & SECURITY ==================== -->
       <section id="view-admin-governance" class="view-pane">
         <header class="view-header">
           <div class="view-title-group">
-            <span class="space-badge space-badge-admin">ADMIN</span>
-            <h2>Security Posture &amp; Hashed Audit Trail</h2>
-            <span class="scope-pill">Admin-only compliance log &bull; Zero raw text stored</span>
+            <h2>Audit &amp; Security</h2>
           </div>
           <div class="header-actions">
-            <button id="gov-refresh-btn" type="button" class="btn btn-ghost btn-sm">Refresh Audit Log</button>
+            <button id="gov-refresh-btn" type="button" class="btn btn-ghost btn-sm">Refresh</button>
           </div>
         </header>
 
         <div class="view-scroll">
-          <div class="posture-grid">
-            <div class="posture-card">
-              <div class="posture-head">
-                <strong>PII / PHI Redaction</strong>
-                <span class="status-badge status-active">ACTIVE</span>
-              </div>
-              <p>Scrubs OHIP/health card numbers, SINs, emails, phone numbers, and MRNs during upload, querying, and response generation.</p>
+          <div class="posture-strip">
+            <div class="posture-chip">
+              <span>PII Redaction</span>
+              <span class="status-badge status-active">Active</span>
             </div>
-            <div class="posture-card">
-              <div class="posture-head">
-                <strong>Prompt-Injection Shield</strong>
-                <span class="status-badge status-active">ACTIVE</span>
-              </div>
-              <p>Screens direct user questions and hidden indirect document directives with Unicode normalization before embeddings or LLM inference.</p>
+            <div class="posture-chip">
+              <span>Injection Shield</span>
+              <span class="status-badge status-active">Active</span>
             </div>
-            <div class="posture-card">
-              <div class="posture-head">
-                <strong>SQL Space &amp; Group Isolation</strong>
-                <span class="status-badge status-active">ENFORCED</span>
-              </div>
-              <p>Every pgvector query enforces <code>allowed_groups &amp;&amp; user_groups</code> and space scoping at the Postgres SQL layer.</p>
+            <div class="posture-chip">
+              <span>Group Isolation</span>
+              <span class="status-badge status-active">SQL Enforced</span>
             </div>
-            <div class="posture-card">
-              <div class="posture-head">
-                <strong>Identity &amp; Air-Gap Mode</strong>
-                <span class="status-badge status-neutral" id="ctl-auth">LOCAL DEV</span>
-              </div>
-              <p>Production runs behind Entra ID oauth2-proxy, Pod Security restricted, and default-deny NetworkPolicies isolating model pods.</p>
+            <div class="posture-chip">
+              <span>Identity</span>
+              <span class="status-badge status-neutral" id="ctl-auth">Entra ID</span>
+            </div>
+            <div class="posture-chip">
+              <span>Models</span>
+              <span class="status-badge status-neutral" id="ctl-models">—</span>
             </div>
           </div>
 
           <div class="kpi-grid">
             <div class="kpi-card">
-              <span class="kpi-label">Recent Queries</span>
+              <span class="kpi-label">Queries</span>
               <strong class="kpi-value" id="gov-kpi-queries">0</strong>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">Recent Uploads</span>
+              <span class="kpi-label">Uploads</span>
               <strong class="kpi-value" id="gov-kpi-uploads">0</strong>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">Security Blocks</span>
+              <span class="kpi-label">Blocked</span>
               <strong class="kpi-value kpi-danger" id="gov-kpi-blocks">0</strong>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">PII Redacted (Docs)</span>
+              <span class="kpi-label">PII Redacted</span>
               <strong class="kpi-value kpi-ok" id="gov-kpi-pii">0</strong>
             </div>
           </div>
 
           <div class="table-card">
             <div class="table-card-head">
-              <h3>Recent Hashed Audit Events</h3>
-              <span>Mirrors structured JSON stdout stream collected by Kubernetes / SIEM</span>
+              <h3>Hashed Audit Log</h3>
+              <span>SHA-256 digests only &bull; No raw prompt or document text</span>
             </div>
             <table class="data-table">
               <thead>
@@ -485,7 +435,7 @@
                 </tr>
               </thead>
               <tbody id="audit-table-body">
-                <tr><td colspan="6" class="table-empty">Loading hashed audit events...</td></tr>
+                <tr><td colspan="6" class="table-empty">Loading audit events...</td></tr>
               </tbody>
             </table>
           </div>

@@ -392,4 +392,19 @@ def test_admin_space_builder_and_patch_document_access(client: TestClient) -> No
     assert client.delete("/api/spaces/legal-ops", headers=admin_headers).status_code == 204
 
 
+def test_profile_distinguishes_user_only_admin_only_and_dual_role(client: TestClient) -> None:
+    user_only = client.get("/api/me", headers={"X-Local-Groups": "rag-users"})
+    assert user_only.status_code == 200
+    assert user_only.json()["is_user"] is True
+    assert user_only.json()["is_admin"] is False
+
+    admin_only = client.get("/api/me", headers={"X-Local-Groups": "rag-uploaders"})
+    assert admin_only.status_code == 200
+    assert admin_only.json()["is_admin"] is True
+    assert admin_only.json()["is_user"] is False
+
+    dual = client.get("/api/me", headers={"X-Local-Groups": "rag-users,rag-uploaders"})
+    assert dual.status_code == 200
+    assert dual.json()["is_admin"] is True
+    assert dual.json()["is_user"] is True
 
