@@ -23,9 +23,9 @@ variable "vm_name" {
 }
 
 variable "vm_size" {
-  description = "4 vCPU / 16 GB RAM VM for CPU Ollama (qwen2.5:3b). Standard_D4as_v6 has 10 vCPU quota and active capacity in canadacentral."
+  description = "4 vCPU / 16 GB RAM VM for CPU Ollama (qwen2.5:3b). Standard_D4as_v7 has 10 vCPU quota and active capacity in canadacentral."
   type        = string
-  default     = "Standard_D4as_v6"
+  default     = "Standard_D4as_v7"
 }
 
 variable "use_spot_vm" {

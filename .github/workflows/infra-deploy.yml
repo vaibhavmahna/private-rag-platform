@@ -20,14 +20,15 @@ on:
       vm_size:
         description: "Azure VM size (4 vCPU / 16 GB RAM in canadacentral)"
         required: true
-        default: "Standard_D4as_v6"
+        default: "Standard_D4as_v7"
         type: choice
         options:
+          - Standard_D4as_v7
+          - Standard_D4s_v7
           - Standard_D4as_v6
           - Standard_D4s_v6
           - Standard_D4s_v4
           - Standard_D4s_v3
-          - Standard_D4as_v7
       use_spot_vm:
         description: "Use Azure Spot VM (requires >=4 lowPriorityCores quota)"
         required: true
@@ -66,7 +67,7 @@ jobs:
       TF_VAR_location: ${{ vars.AZURE_LOCATION || 'canadacentral' }}
       TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-private-rag-rke2' }}
       TF_VAR_ssh_public_key: ${{ secrets.RKE2_SSH_PUBLIC_KEY }}
-      TF_VAR_vm_size: ${{ inputs.vm_size || 'Standard_D4as_v6' }}
+      TF_VAR_vm_size: ${{ inputs.vm_size || 'Standard_D4as_v7' }}
       TF_VAR_use_spot_vm: ${{ github.event_name == 'workflow_dispatch' && inputs.use_spot_vm == true && 'true' || 'false' }}
       TF_VAR_create_acr: ${{ github.event_name == 'workflow_dispatch' && inputs.create_acr == false && 'false' || 'true' }}
     steps:

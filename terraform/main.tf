@@ -97,6 +97,10 @@ locals {
       enabled                    = true
       ingressControllerNamespace = var.ingress_controller_namespace
       allowModelInternetEgress   = var.allow_model_internet_egress
+
+      ingressControllerPodSelector = {
+        "app.kubernetes.io/name" = var.ingress_controller_namespace == "kube-system" ? "rke2-ingress-nginx" : "ingress-nginx"
+      }
     }
   }
 }
