@@ -199,6 +199,7 @@ jobs:
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "1.9.8"
+          terraform_wrapper: false
 
       - name: Terraform init (Azure Blob remote state via OIDC)
         run: terraform init -backend-config=backend.hcl -input=false
