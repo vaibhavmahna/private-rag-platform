@@ -95,12 +95,13 @@ jobs:
           docker build -t "${{ steps.meta.outputs.repo }}:${{ steps.meta.outputs.tag }}" ./app
 
       - name: Trivy container image security gate (HIGH/CRITICAL)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: "${{ steps.meta.outputs.repo }}:${{ steps.meta.outputs.tag }}"
           format: table
           severity: HIGH,CRITICAL
           ignore-unfixed: true
+          trivyignores: .trivyignore
           exit-code: "1"
 
       - name: Login to Azure ACR via OIDC
@@ -199,6 +200,7 @@ jobs:
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "1.9.8"
+          terraform_wrapper: false
 
       - name: Terraform init (Azure Blob remote state via OIDC)
         run: terraform init -backend-config=backend.hcl -input=false

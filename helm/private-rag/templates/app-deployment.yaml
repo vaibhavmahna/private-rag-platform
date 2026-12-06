@@ -21,6 +21,10 @@ spec:
     spec:
       serviceAccountName: {{ include "private-rag.serviceAccountName" . }}
       automountServiceAccountToken: false
+      {{- if .Values.app.image.pullSecretName }}
+      imagePullSecrets:
+        - name: {{ .Values.app.image.pullSecretName | quote }}
+      {{- end }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

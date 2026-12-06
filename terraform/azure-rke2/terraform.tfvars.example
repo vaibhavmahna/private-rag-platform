@@ -3,8 +3,8 @@
 
 location               = "canadacentral"
 resource_group_name    = "rg-private-rag-rke2"
-vm_size                = "Standard_B4ms"   # 4 vCPU, 16 GB RAM (uses 4/10 standardBSFamily quota)
-use_spot_vm            = false             # Subscription Spot quota is 3 vCPU; Regular B4ms (~$0.16/hr) + nightly auto-stop
+vm_size                = "Standard_D4as_v6" # 4 vCPU, 16 GB RAM AMD v6 (10 vCPU quota in canadacentral)
+use_spot_vm            = false              # Subscription Spot quota is 3 vCPU; nightly auto-stop keeps cost minimal
 os_disk_type           = "StandardSSD_LRS" # ~$4.80/mo vs ~$15/mo for Premium SSD
 os_disk_size_gb        = 64
 create_acr             = true              # Basic ACR (~$5/mo). Set false to use free ghcr.io

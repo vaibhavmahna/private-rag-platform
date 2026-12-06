@@ -23,6 +23,7 @@ app:
     repository: ghcr.io/vaibhavmahna/private-rag-platform
     tag: "1.0.0"
     pullPolicy: IfNotPresent
+    pullSecretName: ""
   port: 8080
   authMode: "proxy"
   uploadersGroup: "rag-uploaders"
