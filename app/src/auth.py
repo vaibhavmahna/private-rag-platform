@@ -17,6 +17,7 @@ class UserContext:
     email: str
     groups: tuple[str, ...]
     can_upload: bool
+    is_user: bool
     auth_mode: str
 
 
@@ -94,11 +95,13 @@ def get_current_user(
         groups = _parse_groups(raw_groups)
 
     can_upload = settings.uploaders_group in groups
+    is_user = (settings.users_group in groups) if settings.users_group else True
     return UserContext(
         username=user,
         email=email or user,
         groups=groups,
         can_upload=can_upload,
+        is_user=is_user,
         auth_mode=settings.auth_mode,
     )
 
