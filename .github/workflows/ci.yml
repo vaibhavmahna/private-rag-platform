@@ -131,7 +131,7 @@ jobs:
         run: docker build -t private-rag-platform:ci ./app
 
       - name: Run Trivy filesystem & IaC config scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -143,7 +143,7 @@ jobs:
           exit-code: "1"
 
       - name: Run Trivy container image scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: private-rag-platform:ci
           format: table

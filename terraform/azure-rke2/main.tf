@@ -97,6 +97,7 @@ resource "azurerm_public_ip" "rke2" {
 }
 
 resource "azurerm_network_interface" "rke2" {
+  # checkov:skip=CKV_AZURE_119:Single-node low-cost RKE2 learning VM uses Static Public IP directly instead of paid LB/Bastion; SSH(22) and K8s(6443) locked to admin_source_cidr
   name                = "nic-rke2-private-rag"
   location            = azurerm_resource_group.rg.location
   resource_group_name = azurerm_resource_group.rg.name
