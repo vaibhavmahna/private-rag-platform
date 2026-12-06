@@ -1,0 +1,19 @@
+# CPU-only override values for Private RAG Platform (Ollama: Qwen2.5 3B + nomic-embed-text).
+# Usage:
+#   helm upgrade --install private-rag ./helm/private-rag -f ./helm/private-rag/values-cpu.yaml
+
+models:
+  mode: "ollama"
+  ollama:
+    llmModel: "qwen2.5:3b"
+    embedModel: "nomic-embed-text"
+    embedDimensions: 768
+    pullOnStart: true
+    storageSize: 20Gi
+    resources:
+      requests:
+        cpu: "2"
+        memory: 4Gi
+      limits:
+        cpu: "4"
+        memory: 8Gi

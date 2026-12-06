@@ -1,0 +1,144 @@
+# Default values for Private RAG Platform (GPU / vLLM profile).
+# For CPU-only clusters (e.g., RKE2 on Proxmox without GPU), layer values-cpu.yaml:
+#   helm upgrade --install private-rag ./helm/private-rag -f ./helm/private-rag/values-cpu.yaml
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Secret managed externally (e.g., by Terraform) with keys:
+#   postgres-password, entra-client-secret, oauth2-cookie-secret
+existingSecret: "private-rag-secrets"
+
+# Fallback values only used when existingSecret is empty (never commit real secrets).
+secrets:
+  postgresPassword: ""
+  entraClientSecret: ""
+  oauth2CookieSecret: ""
+
+storageClassName: ""
+
+app:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/vaibhavmahna/private-rag-platform
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+  port: 8080
+  authMode: "proxy"
+  uploadersGroup: "rag-uploaders"
+  usersGroup: "rag-users"
+  maxUploadBytes: 10485760
+  maxPdfPages: 100
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+# Model serving profile: "vllm" (GPU default) or "ollama" (CPU override in values-cpu.yaml)
+models:
+  mode: "vllm"
+  vllm:
+    image:
+      repository: vllm/vllm-openai
+      tag: "v0.6.6.post1"
+      pullPolicy: IfNotPresent
+    llmModel: "Qwen/Qwen2.5-7B-Instruct"
+    llmPort: 8000
+    embedModel: "BAAI/bge-small-en-v1.5"
+    embedPort: 8001
+    embedDimensions: 384
+    storageSize: 40Gi
+    llmResources:
+      requests:
+        cpu: "2"
+        memory: 12Gi
+        nvidia.com/gpu: "1"
+      limits:
+        cpu: "4"
+        memory: 20Gi
+        nvidia.com/gpu: "1"
+    embedResources:
+      requests:
+        cpu: 500m
+        memory: 2Gi
+      limits:
+        cpu: "2"
+        memory: 4Gi
+  ollama:
+    image:
+      repository: ollama/ollama
+      tag: "0.5.7"
+      pullPolicy: IfNotPresent
+    llmModel: "qwen2.5:3b"
+    embedModel: "nomic-embed-text"
+    embedDimensions: 768
+    port: 11434
+    storageSize: 20Gi
+    pullOnStart: true
+    resources:
+      requests:
+        cpu: "2"
+        memory: 4Gi
+      limits:
+        cpu: "4"
+        memory: 8Gi
+
+postgres:
+  image:
+    repository: pgvector/pgvector
+    tag: "0.8.0-pg16"
+    pullPolicy: IfNotPresent
+  database: "ragdb"
+  username: "raguser"
+  port: 5432
+  storageSize: 20Gi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+
+oauth2Proxy:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: quay.io/oauth2-proxy/oauth2-proxy
+    tag: "v7.7.1"
+    pullPolicy: IfNotPresent
+  port: 4180
+  entra:
+    tenantId: "00000000-0000-0000-0000-000000000000"
+    clientId: "00000000-0000-0000-0000-000000000000"
+    redirectUrl: "https://rag.internal.example.com/oauth2/callback"
+    allowedGroups: []
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+ingress:
+  enabled: true
+  className: "nginx"
+  host: "rag.internal.example.com"
+  clusterIssuer: "letsencrypt-prod"
+  tlsSecretName: "private-rag-tls"
+  maxBodySize: "12m"
+
+networkPolicy:
+  enabled: true
+  # On RKE2, set this to "kube-system" (RKE2 bundles ingress-nginx in kube-system).
+  ingressControllerNamespace: "ingress-nginx"
+  ingressControllerPodSelector:
+    app.kubernetes.io/name: ingress-nginx
+  # Set to false after initial model weights are cached on the PVC to air-gap models completely.
+  allowModelInternetEgress: true
+  # Allow oauth2-proxy outbound HTTPS (443) to Entra ID OIDC endpoints.
+  allowOAuth2InternetEgress: true

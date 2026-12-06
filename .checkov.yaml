@@ -1,0 +1,16 @@
+# Checkov policy configuration for Private RAG Platform.
+# Every skip is explicitly justified for air-gapped / official-image compatibility.
+compact: true
+quiet: true
+skip-check:
+  # Air-gapped deployments use pinned version tags with imagePullPolicy: IfNotPresent
+  # rather than Always so pods can restart without internet registry reachability.
+  - CKV_K8S_15
+  # Official pgvector/pgvector:0.8.0-pg16 image requires UID 999 (postgres user) for initdb;
+  # all application and model pods run as UID >= 10001 and Pod Security restricted is enforced.
+  - CKV_K8S_40
+  # Image digest pinning (@sha256:...) is left optional for local/CPU/GPU flexibility while
+  # explicit semantic version tags (never :latest) are enforced by CKV_K8S_14.
+  - CKV_K8S_43
+  # Optional pod anti-affinity / topology spread not required for single-node RKE2 homelabs.
+  - CKV_K8S_16

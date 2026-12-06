@@ -1,0 +1,65 @@
+{{- if eq .Values.models.mode "vllm" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "private-rag.fullname" . }}-llm
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+    app.kubernetes.io/component: models
+    app.kubernetes.io/part-of: llm
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.models.vllm.llmPort }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: {{ include "private-rag.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: models
+    app.kubernetes.io/part-of: llm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "private-rag.fullname" . }}-embed
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+    app.kubernetes.io/component: models
+    app.kubernetes.io/part-of: embeddings
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.models.vllm.embedPort }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: {{ include "private-rag.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: models
+    app.kubernetes.io/part-of: embeddings
+{{- else }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "private-rag.fullname" . }}-ollama
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+    app.kubernetes.io/component: models
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.models.ollama.port }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: {{ include "private-rag.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: models
+{{- end }}

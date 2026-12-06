@@ -1,0 +1,18 @@
+# Low-cost Azure RKE2 learning configuration (~$0.03-0.05/hr Spot compute + auto-shutdown at 11 PM EST)
+# Copy to terraform/azure-rke2/terraform.tfvars and update admin_source_cidr and letsencrypt_email.
+
+location               = "canadacentral"
+resource_group_name    = "rg-private-rag-rke2"
+vm_size                = "Standard_B4ms"   # 4 vCPU, 16 GB RAM (uses 4/10 standardBSFamily quota)
+use_spot_vm            = false             # Subscription Spot quota is 3 vCPU; Regular B4ms (~$0.16/hr) + nightly auto-stop
+os_disk_type           = "StandardSSD_LRS" # ~$4.80/mo vs ~$15/mo for Premium SSD
+os_disk_size_gb        = 64
+create_acr             = true              # Basic ACR (~$5/mo). Set false to use free ghcr.io
+auto_shutdown_time     = "2300"            # Auto-stops VM nightly at 11:00 PM
+auto_shutdown_timezone = "Eastern Standard Time"
+admin_username         = "azureuser"
+ssh_public_key_path    = "~/.ssh/id_ed25519.pub"
+admin_source_cidr      = "203.0.113.10/32" # Replace with: curl -s https://ifconfig.me + "/32"
+dns_label_prefix       = "privaterag"
+letsencrypt_email      = "you@example.com"
+

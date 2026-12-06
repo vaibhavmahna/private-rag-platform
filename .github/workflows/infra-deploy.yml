@@ -1,0 +1,113 @@
+name: Infra Deploy — Azure RKE2 (Terraform Layer 1)
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "terraform/azure-rke2/**"
+      - ".github/workflows/infra-deploy.yml"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Terraform action to execute"
+        required: true
+        default: "plan"
+        type: choice
+        options:
+          - plan
+          - apply
+          - destroy
+      use_spot_vm:
+        description: "Use Azure Spot VM (requires >=4 lowPriorityCores quota)"
+        required: true
+        default: false
+        type: boolean
+      create_acr:
+        description: "Provision Azure Container Registry (false = use free GHCR)"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: terraform-azure-rke2
+  cancel-in-progress: false
+
+jobs:
+  terraform-infra:
+    name: Terraform (${{ inputs.action || 'plan' }})
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.action == 'apply' || inputs.action == 'destroy' ? 'production-infra' : '' }}
+    defaults:
+      run:
+        working-directory: terraform/azure-rke2
+    env:
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      ARM_USE_OIDC: "true"
+      ARM_USE_AZUREAD: "true"
+      TF_VAR_admin_source_cidr: ${{ vars.ADMIN_SOURCE_CIDR }}
+      TF_VAR_letsencrypt_email: ${{ vars.LETSENCRYPT_EMAIL }}
+      TF_VAR_location: ${{ vars.AZURE_LOCATION || 'canadacentral' }}
+      TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-private-rag-rke2' }}
+      TF_VAR_ssh_public_key: ${{ secrets.RKE2_SSH_PUBLIC_KEY }}
+      TF_VAR_use_spot_vm: ${{ inputs.use_spot_vm != '' ? inputs.use_spot_vm : 'false' }}
+      TF_VAR_create_acr: ${{ inputs.create_acr != '' ? inputs.create_acr : 'true' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Azure OIDC Login (passwordless)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Terraform format check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform init (Azure Blob remote state via OIDC)
+        run: terraform init -backend-config=backend.hcl -input=false
+
+      - name: Terraform validate
+        run: terraform validate
+
+      - name: Terraform plan
+        if: ${{ inputs.action != 'destroy' }}
+        run: terraform plan -out=tfplan -input=false
+
+      - name: Terraform apply
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.action == 'apply' }}
+        run: terraform apply -auto-approve -input=false tfplan
+
+      - name: Write deployment summary
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.action == 'apply' }}
+        run: |
+          {
+            echo "## Azure RKE2 Infrastructure Ready"
+            echo ""
+            echo "- **Resource Group:** \`$(terraform output -raw resource_group_name)\`"
+            echo "- **FQDN (HTTPS):** \`$(terraform output -raw fqdn)\`"
+            echo "- **Entra Redirect URI:** \`$(terraform output -raw entra_redirect_uri)\`"
+            echo "- **ACR Login Server:** \`$(terraform output -raw acr_login_server)\`"
+            echo "- **SSH:** \`$(terraform output -raw ssh_command)\`"
+            echo ""
+            echo "### Fetch Kubeconfig (after ~3 min cloud-init bootstrap)"
+            echo "\`\`\`bash"
+            echo "$(terraform output -raw fetch_kubeconfig_command)"
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Terraform destroy
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.action == 'destroy' }}
+        run: terraform destroy -auto-approve -input=false

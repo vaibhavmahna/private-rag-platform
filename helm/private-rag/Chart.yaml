@@ -1,0 +1,6 @@
+apiVersion: v2
+name: private-rag
+description: Self-hosted, air-gap-ready Private RAG Platform with Entra ID RBAC, pgvector, vLLM/Ollama, and Pod Security restricted hardening.
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

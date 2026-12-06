@@ -1,0 +1,100 @@
+{{- if .Values.oauth2Proxy.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "private-rag.fullname" . }}-oauth2-proxy
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+    app.kubernetes.io/component: auth-proxy
+spec:
+  replicas: {{ .Values.oauth2Proxy.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "private-rag.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: auth-proxy
+  template:
+    metadata:
+      labels:
+        {{- include "private-rag.labels" . | nindent 8 }}
+        app.kubernetes.io/component: auth-proxy
+    spec:
+      serviceAccountName: {{ include "private-rag.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: oauth2-proxy
+          image: "{{ .Values.oauth2Proxy.image.repository }}:{{ .Values.oauth2Proxy.image.tag }}"
+          imagePullPolicy: {{ .Values.oauth2Proxy.image.pullPolicy }}
+          args:
+            - "--provider=oidc"
+            - "--oidc-issuer-url=https://login.microsoftonline.com/{{ .Values.oauth2Proxy.entra.tenantId }}/v2.0"
+            - "--client-id={{ .Values.oauth2Proxy.entra.clientId }}"
+            - "--redirect-url={{ .Values.oauth2Proxy.entra.redirectUrl }}"
+            - "--http-address=0.0.0.0:{{ .Values.oauth2Proxy.port }}"
+            - "--upstream=http://{{ include "private-rag.fullname" . }}-app:{{ .Values.app.port }}"
+            - "--email-domain=*"
+            - "--oidc-groups-claim=groups"
+            - "--pass-user-headers=true"
+            - "--set-xauthrequest=true"
+            - "--pass-authorization-header=false"
+            - "--cookie-secure=true"
+            - "--cookie-httponly=true"
+            - "--cookie-samesite=lax"
+            - "--reverse-proxy=true"
+            - "--skip-provider-button=true"
+            {{- range .Values.oauth2Proxy.entra.allowedGroups }}
+            - "--allowed-group={{ . }}"
+            {{- end }}
+          env:
+            - name: OAUTH2_PROXY_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "private-rag.secretName" . }}
+                  key: entra-client-secret
+            - name: OAUTH2_PROXY_COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "private-rag.secretName" . }}
+                  key: oauth2-cookie-secret
+          ports:
+            - name: http
+              containerPort: {{ .Values.oauth2Proxy.port }}
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.oauth2Proxy.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
+{{- end }}

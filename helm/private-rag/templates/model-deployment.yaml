@@ -1,0 +1,328 @@
+{{- if eq .Values.models.mode "vllm" }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "private-rag.fullname" . }}-model-cache
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+    app.kubernetes.io/component: models
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- if .Values.storageClassName }}
+  storageClassName: {{ .Values.storageClassName | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.models.vllm.storageSize }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "private-rag.fullname" . }}-llm
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+    app.kubernetes.io/component: models
+    app.kubernetes.io/part-of: llm
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "private-rag.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: models
+      app.kubernetes.io/part-of: llm
+  template:
+    metadata:
+      labels:
+        {{- include "private-rag.labels" . | nindent 8 }}
+        app.kubernetes.io/component: models
+        app.kubernetes.io/part-of: llm
+    spec:
+      serviceAccountName: {{ include "private-rag.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: vllm-llm
+          image: "{{ .Values.models.vllm.image.repository }}:{{ .Values.models.vllm.image.tag }}"
+          imagePullPolicy: {{ .Values.models.vllm.image.pullPolicy }}
+          args:
+            - "--model"
+            - {{ .Values.models.vllm.llmModel | quote }}
+            - "--host"
+            - "0.0.0.0"
+            - "--port"
+            - {{ .Values.models.vllm.llmPort | quote }}
+            - "--max-model-len"
+            - "8192"
+            - "--disable-log-requests"
+          env:
+            - name: HOME
+              value: /tmp
+            - name: HF_HOME
+              value: /models/huggingface
+            - name: XDG_CACHE_HOME
+              value: /tmp/.cache
+            - name: HF_HUB_OFFLINE
+              value: {{ ternary "0" "1" .Values.networkPolicy.allowModelInternetEgress | quote }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.models.vllm.llmPort }}
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: model-cache
+              mountPath: /models
+            - name: tmp
+              mountPath: /tmp
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 45
+            periodSeconds: 15
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.models.vllm.llmResources | nindent 12 }}
+      volumes:
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: {{ include "private-rag.fullname" . }}-model-cache
+        - name: tmp
+          emptyDir:
+            sizeLimit: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "private-rag.fullname" . }}-embed
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+    app.kubernetes.io/component: models
+    app.kubernetes.io/part-of: embeddings
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "private-rag.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: models
+      app.kubernetes.io/part-of: embeddings
+  template:
+    metadata:
+      labels:
+        {{- include "private-rag.labels" . | nindent 8 }}
+        app.kubernetes.io/component: models
+        app.kubernetes.io/part-of: embeddings
+    spec:
+      serviceAccountName: {{ include "private-rag.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: vllm-embed
+          image: "{{ .Values.models.vllm.image.repository }}:{{ .Values.models.vllm.image.tag }}"
+          imagePullPolicy: {{ .Values.models.vllm.image.pullPolicy }}
+          args:
+            - "--model"
+            - {{ .Values.models.vllm.embedModel | quote }}
+            - "--task"
+            - "embed"
+            - "--host"
+            - "0.0.0.0"
+            - "--port"
+            - {{ .Values.models.vllm.embedPort | quote }}
+            - "--disable-log-requests"
+          env:
+            - name: HOME
+              value: /tmp
+            - name: HF_HOME
+              value: /models/huggingface
+            - name: XDG_CACHE_HOME
+              value: /tmp/.cache
+            - name: HF_HUB_OFFLINE
+              value: {{ ternary "0" "1" .Values.networkPolicy.allowModelInternetEgress | quote }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.models.vllm.embedPort }}
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: model-cache
+              mountPath: /models
+            - name: tmp
+              mountPath: /tmp
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.models.vllm.embedResources | nindent 12 }}
+      volumes:
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: {{ include "private-rag.fullname" . }}-model-cache
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
+{{- else }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "private-rag.fullname" . }}-ollama-models
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+    app.kubernetes.io/component: models
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- if .Values.storageClassName }}
+  storageClassName: {{ .Values.storageClassName | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.models.ollama.storageSize }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "private-rag.fullname" . }}-ollama
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+    app.kubernetes.io/component: models
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "private-rag.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: models
+  template:
+    metadata:
+      labels:
+        {{- include "private-rag.labels" . | nindent 8 }}
+        app.kubernetes.io/component: models
+    spec:
+      serviceAccountName: {{ include "private-rag.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ollama
+          image: "{{ .Values.models.ollama.image.repository }}:{{ .Values.models.ollama.image.tag }}"
+          imagePullPolicy: {{ .Values.models.ollama.image.pullPolicy }}
+          env:
+            - name: HOME
+              value: /tmp
+            - name: OLLAMA_MODELS
+              value: /models
+            - name: OLLAMA_HOST
+              value: "0.0.0.0:{{ .Values.models.ollama.port }}"
+          ports:
+            - name: http
+              containerPort: {{ .Values.models.ollama.port }}
+              protocol: TCP
+          {{- if and .Values.models.ollama.pullOnStart .Values.networkPolicy.allowModelInternetEgress }}
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - "sleep 5 && ollama pull {{ .Values.models.ollama.llmModel }} && ollama pull {{ .Values.models.ollama.embedModel }}"
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: ollama-models
+              mountPath: /models
+            - name: tmp
+              mountPath: /tmp
+          livenessProbe:
+            httpGet:
+              path: /api/tags
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /api/tags
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.models.ollama.resources | nindent 12 }}
+      volumes:
+        - name: ollama-models
+          persistentVolumeClaim:
+            claimName: {{ include "private-rag.fullname" . }}-ollama-models
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
+{{- end }}

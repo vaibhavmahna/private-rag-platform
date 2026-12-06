@@ -1,0 +1,219 @@
+{{- if .Values.networkPolicy.enabled }}
+# 1. Default-deny ALL ingress and egress in the namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "private-rag.fullname" . }}-default-deny
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+# 2. Allow CoreDNS resolution for all pods in the namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "private-rag.fullname" . }}-allow-dns
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+# 3. Allow ingress-nginx -> oauth2-proxy (or api if oauth2-proxy disabled)
+#    and allow oauth2-proxy -> api + Entra ID OIDC HTTPS egress.
+{{- if .Values.oauth2Proxy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "private-rag.fullname" . }}-auth-proxy
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: auth-proxy
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.ingressControllerNamespace | quote }}
+          {{- if .Values.networkPolicy.ingressControllerPodSelector }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.ingressControllerPodSelector | nindent 14 }}
+          {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.oauth2Proxy.port }}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: api
+      ports:
+        - protocol: TCP
+          port: {{ .Values.app.port }}
+    {{- if .Values.networkPolicy.allowOAuth2InternetEgress }}
+    # Outbound HTTPS (443) for Microsoft Entra ID OIDC token verification
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443
+    {{- end }}
+---
+{{- end }}
+# 4. API pod: accepts traffic ONLY from oauth2-proxy (or ingress controller if disabled);
+#    can reach ONLY Postgres and Model servers (zero internet egress!).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "private-rag.fullname" . }}-api
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: api
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    {{- if .Values.oauth2Proxy.enabled }}
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: auth-proxy
+      ports:
+        - protocol: TCP
+          port: {{ .Values.app.port }}
+    {{- else }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.ingressControllerNamespace | quote }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.app.port }}
+    {{- end }}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: database
+      ports:
+        - protocol: TCP
+          port: {{ .Values.postgres.port }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: models
+      ports:
+        {{- if eq .Values.models.mode "vllm" }}
+        - protocol: TCP
+          port: {{ .Values.models.vllm.llmPort }}
+        - protocol: TCP
+          port: {{ .Values.models.vllm.embedPort }}
+        {{- else }}
+        - protocol: TCP
+          port: {{ .Values.models.ollama.port }}
+        {{- end }}
+---
+# 5. Postgres: reachable ONLY from the API pod on port 5432. Zero egress.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "private-rag.fullname" . }}-database
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: database
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: api
+      ports:
+        - protocol: TCP
+          port: {{ .Values.postgres.port }}
+---
+# 6. Model pods (vLLM / Ollama): reachable ONLY from the API pod.
+#    Any test pod trying to curl the LLM directly will time out!
+#    Internet egress is enabled only for initial model download, then set
+#    networkPolicy.allowModelInternetEgress=false for complete air-gapping.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "private-rag.fullname" . }}-models
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: models
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: api
+      ports:
+        {{- if eq .Values.models.mode "vllm" }}
+        - protocol: TCP
+          port: {{ .Values.models.vllm.llmPort }}
+        - protocol: TCP
+          port: {{ .Values.models.vllm.embedPort }}
+        {{- else }}
+        - protocol: TCP
+          port: {{ .Values.models.ollama.port }}
+        {{- end }}
+  {{- if .Values.networkPolicy.allowModelInternetEgress }}
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443
+  {{- end }}
+{{- end }}
