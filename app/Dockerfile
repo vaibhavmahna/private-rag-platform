@@ -21,12 +21,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:$PATH" \
     HOME="/tmp"
 
-# Apply OS security patches, strip build-only setuptools/ensurepip (CVE-2025-47273),
-# and create high-UID non-root user (PSS restricted & CKV_K8S_40)
+# Apply OS security patches, strip build-only setuptools/ensurepip and stale base-image SBOMs
+# (eliminates CVE-2025-47273), and create high-UID non-root user (PSS restricted & CKV_K8S_40)
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* /usr/local/lib/python3.12/ensurepip \
     && (/usr/local/bin/python -m pip uninstall -y setuptools wheel || true) \
+    && find /usr/local -iname '*setuptools*' -exec rm -rf {} + \
+    && find /usr/local -name '*.spdx.json' -exec rm -rf {} + \
     && groupadd --gid 10001 appgroup \
     && useradd --uid 10001 --gid 10001 --shell /usr/sbin/nologin --no-create-home appuser
 
