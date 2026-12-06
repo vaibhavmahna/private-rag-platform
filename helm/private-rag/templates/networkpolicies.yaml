@@ -216,4 +216,33 @@ spec:
         - protocol: TCP
           port: 443
   {{- end }}
+---
+# 7. Allow ingress controller -> cert-manager HTTP-01 ACME solver pods (TCP 8089)
+#    so Let's Encrypt TLS certificate issuance succeeds under default-deny.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "private-rag.fullname" . }}-acme-solver
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-rag.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      acme.cert-manager.io/http01-solver: "true"
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.ingressControllerNamespace | quote }}
+          {{- if .Values.networkPolicy.ingressControllerPodSelector }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.ingressControllerPodSelector | nindent 14 }}
+          {{- end }}
+      ports:
+        - protocol: TCP
+          port: 8089
 {{- end }}

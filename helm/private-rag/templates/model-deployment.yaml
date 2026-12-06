@@ -287,7 +287,7 @@ spec:
                 command:
                   - /bin/sh
                   - -c
-                  - "sleep 5 && ollama pull {{ .Values.models.ollama.llmModel }} && ollama pull {{ .Values.models.ollama.embedModel }}"
+                  - "i=0; until ollama list >/dev/null 2>&1 || [ $i -ge 30 ]; do i=$((i+1)); sleep 2; done; ollama pull {{ .Values.models.ollama.llmModel }} && ollama pull {{ .Values.models.ollama.embedModel }}"
           {{- end }}
           securityContext:
             allowPrivilegeEscalation: false
@@ -324,5 +324,5 @@ spec:
             claimName: {{ include "private-rag.fullname" . }}-ollama-models
         - name: tmp
           emptyDir:
-            sizeLimit: 1Gi
+            sizeLimit: 2Gi
 {{- end }}
