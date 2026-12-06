@@ -40,7 +40,7 @@ jobs:
   terraform-infra:
     name: Terraform (${{ inputs.action || 'plan' }})
     runs-on: ubuntu-latest
-    environment: ${{ inputs.action == 'apply' || inputs.action == 'destroy' ? 'production-infra' : '' }}
+    environment: production-infra
     defaults:
       run:
         working-directory: terraform/azure-rke2
@@ -55,8 +55,8 @@ jobs:
       TF_VAR_location: ${{ vars.AZURE_LOCATION || 'canadacentral' }}
       TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-private-rag-rke2' }}
       TF_VAR_ssh_public_key: ${{ secrets.RKE2_SSH_PUBLIC_KEY }}
-      TF_VAR_use_spot_vm: ${{ inputs.use_spot_vm != '' ? inputs.use_spot_vm : 'false' }}
-      TF_VAR_create_acr: ${{ inputs.create_acr != '' ? inputs.create_acr : 'true' }}
+      TF_VAR_use_spot_vm: ${{ github.event_name == 'workflow_dispatch' && inputs.use_spot_vm == true && 'true' || 'false' }}
+      TF_VAR_create_acr: ${{ github.event_name == 'workflow_dispatch' && inputs.create_acr == false && 'false' || 'true' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
