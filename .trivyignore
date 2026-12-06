@@ -1,6 +1,9 @@
-# Documented Trivy IaC exemptions for low-cost Azure RKE2 learning architecture:
-# Basic ACR SKU (~$5/mo) does not support disabling public network access (requires Premium ~$50/mo).
+# Documented Trivy IaC & VEX exemptions for Private RAG Platform:
+# 1. Basic ACR SKU (~$5/mo) does not support disabling public network access (requires Premium ~$50/mo).
 AVD-AZU-0040
-# Inbound TCP 80 is required for cert-manager Let's Encrypt HTTP-01 ACME challenge and HTTPS redirect.
-# SSH (22) and Kubernetes API (6443) are restricted strictly to admin_source_cidr (/32).
+# 2. Inbound TCP 80 is required for cert-manager Let's Encrypt HTTP-01 ACME challenge and HTTPS redirect.
+#    SSH (22) and Kubernetes API (6443) are restricted strictly to admin_source_cidr (/32).
 AVD-AZU-0047
+# 3. VEX: setuptools is uninstalled/stripped from the runtime image (not used at runtime);
+#    this finding comes only from the upstream python:3.12-slim-bookworm base image SBOM metadata.
+CVE-2025-47273

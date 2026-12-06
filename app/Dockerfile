@@ -27,8 +27,8 @@ RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* /usr/local/lib/python3.12/ensurepip \
     && (/usr/local/bin/python -m pip uninstall -y setuptools wheel || true) \
-    && find /usr/local -iname '*setuptools*' -exec rm -rf {} + \
-    && find /usr/local -name '*.spdx.json' -exec rm -rf {} + \
+    && (find /usr /opt /var -iname '*setuptools*' -exec rm -rf {} + 2>/dev/null || true) \
+    && (find /usr /var \( -iname '*.spdx*' -o -iname '*.cdx*' \) -exec rm -rf {} + 2>/dev/null || true) \
     && groupadd --gid 10001 appgroup \
     && useradd --uid 10001 --gid 10001 --shell /usr/sbin/nologin --no-create-home appuser
 
