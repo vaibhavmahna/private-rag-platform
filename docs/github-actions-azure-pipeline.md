@@ -95,7 +95,7 @@ echo "AZURE_SUBSCRIPTION_ID=$SUB_ID"
 | Secret | Value |
 | --- | --- |
 | `AZURE_CLIENT_ID` | Output `APP_ID` from Step 2 |
-| `AZURE_TENANT_ID` | `27390b0c-3cd7-400d-b427-e71f5335594a` |
+| `AZURE_TENANT_ID` | `<your-tenant-id>` |
 | `AZURE_SUBSCRIPTION_ID` | Output `SUB_ID` from Step 2 |
 | `RKE2_SSH_PUBLIC_KEY` | Contents of `~/.ssh/id_ed25519.pub` |
 | `RKE2_KUBECONFIG_B64` | Added in Step 5 after Layer 1 finishes (`base64 < ~/.kube/config \| tr -d '\n'`) |
