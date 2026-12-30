@@ -9,7 +9,7 @@ This guide covers the full lifecycle of deploying and operating the **Private RA
 
 ## Lifecycle Phases
 
-- **Day 0 (Bootstrap & Infra):** Follow [docs/github-actions-azure-pipeline.md](github-actions-azure-pipeline.md) to configure Azure OIDC + remote state (`PA-Terraform/plixaterraformstaging`) and run **Infra Deploy (`plan` → `apply`)**.
+- **Day 0 (Bootstrap & Infra):** Follow [docs/github-actions-azure-pipeline.md](github-actions-azure-pipeline.md) to configure Azure OIDC + remote state (the values in `backend.hcl`) and run **Infra Deploy (`plan` → `apply`)**.
 - **Day 1 (Identity & App Release):** Configure Microsoft Entra ID ([docs/entra-setup.md](entra-setup.md)) with the Layer-1 `entra_redirect_uri`, store `RKE2_KUBECONFIG_B64` and app secrets in GitHub, and run **App Release (`apply`)**.
 - **Verification & Air-Gap:** Run `./scripts/verify-airgap.sh private-rag`, verify SSO + RBAC + PII redaction + prompt-injection blocking, then run **App Release (`airgap-lockdown`)** to disable model pod internet egress.
 - **Day 2 (Updates, Rotation & Cost Control):**
