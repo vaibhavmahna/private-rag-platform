@@ -1,6 +1,6 @@
 # GitHub Actions + Azure OIDC Terraform Pipeline Setup
 
-This guide wires **passwordless GitHub Actions OIDC** to your `Plixa Sandbox Subscription` and existing remote state storage (`PA-Terraform / plixaterraformstaging`) so all infrastructure provisioning, app deployments, air-gap lockdowns, and future updates run through CI/CD pipelines.
+This guide wires **passwordless GitHub Actions OIDC** to your Azure subscription and existing remote state storage (set in `backend.hcl`) so all infrastructure provisioning, app deployments, air-gap lockdowns, and future updates run through CI/CD pipelines.
 
 ---
 
@@ -22,10 +22,10 @@ az provider register --namespace Microsoft.Compute
 az provider register --namespace Microsoft.ContainerRegistry
 az provider register --namespace Microsoft.DevTestLab
 
-# 2. Create dedicated Terraform state blob container in your existing PA-Terraform account
+# 2. Create dedicated Terraform state blob container in your existing <state-resource-group> account
 az storage container create \
   --name tfstate-private-rag \
-  --account-name plixaterraformstaging \
+  --account-name <state-storage-account> \
   --auth-mode login
 ```
 
@@ -47,14 +47,14 @@ SP_OBJECT_ID=$(az ad sp create --id "$APP_ID" --query id -o tsv)
 
 # 2. Grant least-privilege roles:
 #    - Contributor on subscription (to create/manage rg-private-rag-rke2)
-#    - Storage Blob Data Contributor on plixaterraformstaging (for Azure AD remote state locking)
+#    - Storage Blob Data Contributor on <state-storage-account> (for Azure AD remote state locking)
 az role assignment create \
   --assignee-object-id "$SP_OBJECT_ID" \
   --assignee-principal-type ServicePrincipal \
   --role "Contributor" \
   --scope "/subscriptions/${SUB_ID}"
 
-STORAGE_ID=$(az storage account show -g PA-Terraform -n plixaterraformstaging --query id -o tsv)
+STORAGE_ID=$(az storage account show -g <state-resource-group> -n <state-storage-account> --query id -o tsv)
 az role assignment create \
   --assignee-object-id "$SP_OBJECT_ID" \
   --assignee-principal-type ServicePrincipal \
