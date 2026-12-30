@@ -62,8 +62,8 @@ jobs:
       ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       ARM_USE_OIDC: "true"
       ARM_USE_AZUREAD: "true"
-      TF_VAR_admin_source_cidr: ${{ vars.ADMIN_SOURCE_CIDR }}
-      TF_VAR_letsencrypt_email: ${{ vars.LETSENCRYPT_EMAIL }}
+      TF_VAR_admin_source_cidr: ${{ secrets.ADMIN_SOURCE_CIDR || vars.ADMIN_SOURCE_CIDR }}
+      TF_VAR_letsencrypt_email: ${{ secrets.LETSENCRYPT_EMAIL || vars.LETSENCRYPT_EMAIL }}
       TF_VAR_location: ${{ vars.AZURE_LOCATION || 'canadacentral' }}
       TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-private-rag-rke2' }}
       TF_VAR_ssh_public_key: ${{ secrets.RKE2_SSH_PUBLIC_KEY }}
@@ -98,11 +98,25 @@ jobs:
 
       - name: Terraform plan
         if: ${{ inputs.action != 'destroy' }}
-        run: terraform plan -out=tfplan -input=false
+        run: |
+          log="$RUNNER_TEMP/terraform.log"
+          if ! terraform plan -out=tfplan -input=false -no-color > "$log" 2>&1; then
+            grep -E 'Error:' "$log" || true
+            echo "Terraform plan failed. Output is hidden because this repository is public; run it locally for details."
+            exit 1
+          fi
+          grep -E '^(Plan:|No changes)' "$log" || true
 
       - name: Terraform apply
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.action == 'apply' }}
-        run: terraform apply -auto-approve -input=false tfplan
+        run: |
+          log="$RUNNER_TEMP/terraform.log"
+          if ! terraform apply -auto-approve -input=false -no-color tfplan > "$log" 2>&1; then
+            grep -E 'Error:' "$log" || true
+            echo "Terraform apply failed. Output is hidden because this repository is public; run it locally for details."
+            exit 1
+          fi
+          grep -E '^(Apply complete|No changes)' "$log" || true
 
       - name: Write deployment summary
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.action == 'apply' }}
@@ -110,18 +124,16 @@ jobs:
           {
             echo "## Azure RKE2 Infrastructure Ready"
             echo ""
-            echo "- **Resource Group:** \`$(terraform output -raw resource_group_name)\`"
-            echo "- **FQDN (HTTPS):** \`$(terraform output -raw fqdn)\`"
-            echo "- **Entra Redirect URI:** \`$(terraform output -raw entra_redirect_uri)\`"
-            echo "- **ACR Login Server:** \`$(terraform output -raw acr_login_server)\`"
-            echo "- **SSH:** \`$(terraform output -raw ssh_command)\`"
-            echo ""
-            echo "### Fetch Kubeconfig (after ~3 min cloud-init bootstrap)"
-            echo "\`\`\`bash"
-            echo "$(terraform output -raw fetch_kubeconfig_command)"
-            echo "\`\`\`"
+            echo "Connection details are not published here. Run \`terraform output\` locally to see them."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Terraform destroy
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.action == 'destroy' }}
-        run: terraform destroy -auto-approve -input=false
+        run: |
+          log="$RUNNER_TEMP/terraform.log"
+          if ! terraform destroy -auto-approve -input=false -no-color > "$log" 2>&1; then
+            grep -E 'Error:' "$log" || true
+            echo "Terraform destroy failed. Output is hidden because this repository is public; run it locally for details."
+            exit 1
+          fi
+          grep -E '^(Destroy complete|No changes)' "$log" || true

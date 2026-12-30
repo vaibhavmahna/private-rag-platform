@@ -207,11 +207,25 @@ jobs:
 
       - name: Terraform plan
         if: ${{ inputs.action != 'destroy' }}
-        run: terraform plan -out=tfplan -input=false
+        run: |
+          log="$RUNNER_TEMP/terraform.log"
+          if ! terraform plan -out=tfplan -input=false -no-color > "$log" 2>&1; then
+            grep -E 'Error:' "$log" || true
+            echo "Terraform plan failed. Output is hidden because this repository is public; run it locally for details."
+            exit 1
+          fi
+          grep -E '^(Plan:|No changes)' "$log" || true
 
       - name: Terraform apply (rolling deployment or air-gap lockdown)
         if: ${{ inputs.action == 'apply' || inputs.action == 'airgap-lockdown' || github.event_name == 'push' }}
-        run: terraform apply -auto-approve -input=false tfplan
+        run: |
+          log="$RUNNER_TEMP/terraform.log"
+          if ! terraform apply -auto-approve -input=false -no-color tfplan > "$log" 2>&1; then
+            grep -E 'Error:' "$log" || true
+            echo "Terraform apply failed. Output is hidden because this repository is public; run it locally for details."
+            exit 1
+          fi
+          grep -E '^(Apply complete|No changes)' "$log" || true
 
       - name: Verify API rollout health on RKE2
         if: ${{ inputs.action == 'apply' || inputs.action == 'airgap-lockdown' || github.event_name == 'push' }}
@@ -222,7 +236,14 @@ jobs:
 
       - name: Terraform destroy
         if: ${{ inputs.action == 'destroy' }}
-        run: terraform destroy -auto-approve -input=false
+        run: |
+          log="$RUNNER_TEMP/terraform.log"
+          if ! terraform destroy -auto-approve -input=false -no-color > "$log" 2>&1; then
+            grep -E 'Error:' "$log" || true
+            echo "Terraform destroy failed. Output is hidden because this repository is public; run it locally for details."
+            exit 1
+          fi
+          grep -E '^(Destroy complete|No changes)' "$log" || true
 
       - name: Close ephemeral JIT NSG rule (always)
         if: always()
